@@ -1,0 +1,8 @@
+classes/
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.log
+web/lib/
+.git/
