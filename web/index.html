@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轮胎仓库管理系统 · TYRE WMS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">T</div>
+      <div>
+        <div class="logo-title">TYRE<span>WMS</span></div>
+        <div class="logo-sub">轮胎仓库管理系统</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="nav-item active" data-view="dashboard">
+        <span class="ico">▤</span> 仪表盘
+      </a>
+      <a class="nav-item" data-view="tires">
+        <span class="ico">◉</span> 轮胎档案
+      </a>
+      <a class="nav-item" data-view="stock">
+        <span class="ico">▦</span> 库存查询
+      </a>
+      <a class="nav-item" data-view="inbound">
+        <span class="ico">↓</span> 入库登记
+      </a>
+      <a class="nav-item" data-view="outbound">
+        <span class="ico">↑</span> 出库登记
+      </a>
+      <a class="nav-item" data-view="logs">
+        <span class="ico">≡</span> 出入库记录
+      </a>
+    </nav>
+    <div class="side-foot">
+      <div class="dot"></div> 系统运行中
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">仪表盘</h1>
+      <div class="top-info">
+        <span id="today"></span>
+        <span class="sep">|</span>
+        <span id="whName">一号仓库</span>
+      </div>
+    </header>
+
+    <!-- 仪表盘 -->
+    <section class="view active" id="view-dashboard">
+      <div class="stats" id="statCards"></div>
+
+      <div class="row2">
+        <div class="panel chart-panel">
+          <div class="panel-head">
+            <h2>近 7 天出入库趋势</h2>
+            <div class="legend">
+              <span><i class="lg lg-in"></i>入库</span>
+              <span><i class="lg lg-out"></i>出库</span>
+            </div>
+          </div>
+          <div class="chart" id="trendChart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>库存品牌分布</h2></div>
+          <div class="brand-list" id="brandList"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>低库存预警</h2>
+          <span class="hint">库存低于安全库存的轮胎</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+            <tr><th>编号</th><th>品牌</th><th>规格</th><th class="num">当前库存</th><th class="num">安全库存</th><th>状态</th></tr>
+            </thead>
+            <tbody id="lowList"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 轮胎档案 -->
+    <section class="view" id="view-tires">
+      <div class="toolbar">
+        <input class="input" id="tireKw" placeholder="搜索编号 / 品牌 / 规格 / 型号">
+        <button class="btn" onclick="loadTires()">搜索</button>
+        <button class="btn primary" onclick="openTireModal()">+ 新增轮胎</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+            <tr>
+              <th>编号</th><th>条码</th><th>品牌</th><th>规格</th><th>型号</th><th>单位</th>
+              <th class="num">单价</th><th class="num">安全库存</th><th class="num">当前库存</th>
+              <th>货位</th><th>备注</th><th class="op">操作</th>
+            </tr>
+            </thead>
+            <tbody id="tireList"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 库存查询 -->
+    <section class="view" id="view-stock">
+      <div class="toolbar">
+        <input class="input" id="stockKw" placeholder="搜索编号 / 品牌 / 规格">
+        <select class="input select" id="stockStatus">
+          <option value="">全部状态</option>
+          <option value="low">仅看预警</option>
+          <option value="ok">仅看正常</option>
+        </select>
+        <button class="btn" onclick="loadStock()">查询</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+            <tr>
+              <th>编号</th><th>品牌</th><th>规格</th><th>型号</th>
+              <th class="num">当前库存</th><th class="num">安全库存</th><th class="num">单价</th>
+              <th class="num">库存金额</th><th>货位</th><th>状态</th>
+            </tr>
+            </thead>
+            <tbody id="stockList"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 入库登记 -->
+    <section class="view" id="view-inbound">
+      <div class="row2">
+        <div class="panel form-panel">
+          <div class="panel-head"><h2>入库登记</h2></div>
+          <div class="scan-bar">
+            <input class="input" id="scanInput" placeholder="扫描条形码后回车，如 6901234567890" autocomplete="off">
+            <button class="btn" onclick="lookupByCode()">查找</button>
+            <button class="btn primary" onclick="openScanModal()">摄像头扫码</button>
+          </div>
+          <div class="scan-result" id="scanResult">未匹配轮胎，请扫描或输入条码</div>
+          <form id="inForm" onsubmit="submitInbound();return false">
+            <div class="field">
+              <label>轮胎</label>
+              <select class="input select" id="inTire" required></select>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>入库数量（条）</label>
+                <input class="input" id="inQty" type="number" min="1" value="10" required>
+              </div>
+              <div class="field">
+                <label>入库单价（元）</label>
+                <input class="input" id="inPrice" type="number" min="0" step="0.01" value="0">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>供应商</label>
+                <input class="input" id="inSupplier" placeholder="如：华南轮胎经销部">
+              </div>
+              <div class="field">
+                <label>经手人</label>
+                <input class="input" id="inOp" placeholder="如：张磊">
+              </div>
+            </div>
+            <div class="field">
+              <label>备注</label>
+              <input class="input" id="inRemark" placeholder="选填">
+            </div>
+            <button class="btn primary block" type="submit">确认入库</button>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>最近入库单</h2></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+              <tr><th>单号</th><th>轮胎</th><th class="num">数量</th><th>供应商</th><th>时间</th></tr>
+              </thead>
+              <tbody id="inList"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 出库登记 -->
+    <section class="view" id="view-outbound">
+      <div class="row2">
+        <div class="panel form-panel">
+          <div class="panel-head"><h2>出库登记</h2></div>
+          <form id="outForm" onsubmit="submitOutbound();return false">
+            <div class="field">
+              <label>轮胎</label>
+              <select class="input select" id="outTire" required></select>
+            </div>
+            <div class="field">
+              <label>出库数量（条）</label>
+              <input class="input" id="outQty" type="number" min="1" value="1" required>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>领用方 / 客户</label>
+                <input class="input" id="outReceiver" placeholder="如：宏达汽修厂">
+              </div>
+              <div class="field">
+                <label>经手人</label>
+                <input class="input" id="outOp" placeholder="如：张磊">
+              </div>
+            </div>
+            <div class="field">
+              <label>备注</label>
+              <input class="input" id="outRemark" placeholder="选填">
+            </div>
+            <button class="btn primary block" type="submit">确认出库</button>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>最近出库单</h2></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+              <tr><th>单号</th><th>轮胎</th><th class="num">数量</th><th>领用方</th><th>时间</th></tr>
+              </thead>
+              <tbody id="outList"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 出入库记录 -->
+    <section class="view" id="view-logs">
+      <div class="toolbar">
+        <input class="input" id="logKw" placeholder="搜索单号 / 经手人 / 轮胎">
+        <select class="input select" id="logType">
+          <option value="">全部类型</option>
+          <option value="IN">入库</option>
+          <option value="OUT">出库</option>
+        </select>
+        <button class="btn" onclick="loadLogs()">筛选</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+            <tr>
+              <th>时间</th><th>类型</th><th>单号</th><th>轮胎</th>
+              <th class="num">数量</th><th class="num">结余</th><th>经手人</th><th>备注</th>
+            </tr>
+            </thead>
+            <tbody id="logList"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 轮胎编辑弹窗 -->
+<div class="mask" id="tireMask">
+  <div class="dialog">
+    <div class="dialog-head">
+      <h3 id="dialogTitle">新增轮胎</h3>
+      <button class="close" onclick="closeTireModal()">×</button>
+    </div>
+    <div class="dialog-body">
+      <input type="hidden" id="fId">
+      <div class="field-row">
+        <div class="field">
+          <label>编号 *</label>
+          <input class="input" id="fCode" placeholder="如 TY-007">
+        </div>
+        <div class="field">
+          <label>品牌</label>
+          <input class="input" id="fBrand" placeholder="如 米其林">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>条码 / 二维码内容</label>
+          <input class="input" id="fBarcode" placeholder="扫码识别用，留空则使用编号">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>规格</label>
+          <input class="input" id="fSpec" placeholder="如 205/55R16">
+        </div>
+        <div class="field">
+          <label>型号</label>
+          <input class="input" id="fModel" placeholder="如 Primacy 4">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>单位</label>
+          <input class="input" id="fUnit" value="条">
+        </div>
+        <div class="field">
+          <label>单价（元）</label>
+          <input class="input" id="fPrice" type="number" min="0" step="0.01" value="0">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>安全库存</label>
+          <input class="input" id="fSafe" type="number" min="0" value="0">
+        </div>
+        <div class="field">
+          <label>货位</label>
+          <input class="input" id="fLoc" placeholder="如 A区-03">
+        </div>
+      </div>
+      <div class="field">
+        <label>备注</label>
+        <input class="input" id="fRemark">
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" onclick="closeTireModal()">取消</button>
+      <button class="btn primary" onclick="saveTire()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 摄像头扫码弹窗 -->
+<div class="mask" id="scanMask">
+  <div class="dialog scan-dialog">
+    <div class="dialog-head">
+      <h3>摄像头扫码</h3>
+      <button class="close" onclick="closeScanModal()">×</button>
+    </div>
+    <div class="dialog-body">
+      <video id="scanVideo" playsinline muted></video>
+      <canvas id="scanCanvas" hidden></canvas>
+      <div class="scan-tip" id="scanTip">正在打开摄像头…</div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" onclick="closeScanModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 条码标签打印弹窗 -->
+<div class="mask" id="labelMask">
+  <div class="dialog label-dialog">
+    <div class="dialog-head">
+      <h3>打印条码标签</h3>
+      <button class="close" onclick="closeLabelModal()">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field-row">
+        <div class="field">
+          <label>打印份数</label>
+          <input class="input" id="labelCopies" type="number" min="1" max="20" value="1" oninput="renderLabelPreview()">
+        </div>
+        <div class="field">
+          <label>码制</label>
+          <select class="input select" id="labelType" onchange="renderLabelPreview()">
+            <option value="code128">Code128 一维码（默认，激光扫码枪）</option>
+            <option value="qr">二维码（2D 影像枪 / 手机）</option>
+          </select>
+        </div>
+      </div>
+      <div class="hint-inline">标签内容就是条码，扫码枪或摄像头都能识别</div>
+      <div class="label-preview" id="labelPreview"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" onclick="closeLabelModal()">关闭</button>
+      <button class="btn primary" onclick="window.print()">打印标签</button>
+    </div>
+  </div>
+</div>
+<div id="printArea"></div>
+
+<div class="toast" id="toast"></div>
+<script src="lib/jsQR.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/JsBarcode.all.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
